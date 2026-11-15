@@ -79,6 +79,33 @@ impl TerrainConfig {
         Ok(ron::from_str(&encoded)?)
     }
 
+    /// Write an in-memory pyramid ([`TerrainConfig::from_heightfield`]) in the streaming layout:
+    /// `dir/height/<lod>/<block>/<tile>.tif` (R32F, deflate) and `dir/config.tc.ron`, whose `path`
+    /// becomes `asset_path` (the folder as the asset server sees it). The written config streams its
+    /// tiles instead of holding them, so a browser loads only the tiles in view.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn write_tiles<P: AsRef<Path>>(&self, dir: P, asset_path: &str) -> Result<usize> {
+        use tiff::encoder::{Compression, DeflateLevel, TiffEncoder, colortype::Gray32Float};
+        let dir = dir.as_ref();
+        let Some(tiles) = &self.memory_tiles else {
+            return Err(std::io::Error::other("no in-memory tiles to write").into());
+        };
+        let size = self.attachments[&AttachmentLabel::Height].texture_size;
+        for (coordinate, data) in tiles.0.iter() {
+            let path = coordinate.path(&dir.join(String::from(&AttachmentLabel::Height)));
+            fs::create_dir_all(path.parent().unwrap())?;
+            let mut file = std::io::BufWriter::new(fs::File::create(&path)?);
+            TiffEncoder::new(&mut file)?
+                .with_compression(Compression::Deflate(DeflateLevel::Balanced))
+                .write_image::<Gray32Float>(size, size, data)?;
+        }
+        let mut config = self.clone();
+        config.path = asset_path.to_string();
+        config.memory_tiles = None;
+        config.save_file(dir.join("config.tc.ron"))?;
+        Ok(tiles.0.len())
+    }
+
     /// Write this config as pretty RON. The preprocess tool uses this.
     pub fn save_file<P: AsRef<Path>>(&self, path: P) -> Result<()> {
         let encoded = ron::ser::to_string_pretty(self, default())?;
