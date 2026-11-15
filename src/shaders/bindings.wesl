@@ -45,25 +45,26 @@ struct TerrainBindGroupData {
 @group(3) @binding(0) var shadow_map_out: texture_storage_2d<rgba16float, write>;
 
 // terrain view bindings
-// Group 1 is reserved for Bevy's view binding-array layout (environment maps, etc.).
+// Group 1 is reserved for Bevy's view binding-array layout (environment maps, etc.). The terrain
+// view bindings share group 2 with the terrain bindings, from binding 10 (WebGPU allows four groups).
 @if(!PREPASS && !SHADOW_COMPUTE)
 @group(0) @binding(0) var<uniform> view: View;
 @if(!PREPASS && !SHADOW_COMPUTE)
-@group(3) @binding(0) var<storage> terrain_view: TerrainView;
+@group(2) @binding(10) var<storage> terrain_view: TerrainView;
 @if(!PREPASS && !SHADOW_COMPUTE && VERTEX)
-@group(3) @binding(1) var<storage> approximate_height: f32;
+@group(2) @binding(11) var<storage> approximate_height: f32;
 @if(!PREPASS && !SHADOW_COMPUTE)
-@group(3) @binding(2) var<storage> tile_tree: array<TileTreeEntry>;
+@group(2) @binding(12) var<storage> tile_tree: array<TileTreeEntry>;
 @if(!PREPASS && !SHADOW_COMPUTE)
-@group(3) @binding(3) var<storage> geometry_tiles: array<GeometryTile>;
+@group(2) @binding(13) var<storage> geometry_tiles: array<GeometryTile>;
 
 // terrain shadow map sampling bindings (render pipeline, terrain view bind group)
 @if(TERRAIN_SHADOW)
-@group(3) @binding(4) var shadow_map: texture_2d<f32>;
+@group(2) @binding(14) var shadow_map: texture_2d<f32>;
 @if(TERRAIN_SHADOW)
-@group(3) @binding(5) var shadow_map_sampler: sampler;
+@group(2) @binding(15) var shadow_map_sampler: sampler;
 @if(TERRAIN_SHADOW)
-@group(3) @binding(6) var<uniform> terrain_shadow: TerrainShadow;
+@group(2) @binding(16) var<uniform> terrain_shadow: TerrainShadow;
 
 // terrain bindings
 @if(PREPASS)

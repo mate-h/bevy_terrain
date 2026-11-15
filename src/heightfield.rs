@@ -15,7 +15,9 @@ use crate::{
 };
 use bevy::{platform::collections::HashMap, prelude::*, render::render_resource::TextureFormat};
 use bytemuck::cast_slice;
-use std::{fmt, sync::Arc, thread};
+use std::{fmt, sync::Arc};
+#[cfg(not(target_arch = "wasm32"))]
+use std::thread;
 
 /// Height tiles of a [`TerrainConfig`] built by [`TerrainConfig::from_heightfield`].
 #[derive(Clone)]
@@ -162,6 +164,15 @@ fn weighted_mean<const N: usize>(taps: [(f32, f32); N]) -> f32 {
 }
 
 /// Fill `values` (a square grid with `size` columns) row by row, in parallel.
+/// The browser (wasm32) has no threads: fill the rows in order.
+#[cfg(target_arch = "wasm32")]
+fn fill_rows(values: &mut [f32], size: usize, row: impl Fn(usize, &mut [f32]) + Sync) {
+    for (i, values) in values.chunks_mut(size).enumerate() {
+        row(i, values);
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
 fn fill_rows(values: &mut [f32], size: usize, row: impl Fn(usize, &mut [f32]) + Sync) {
     let threads = thread::available_parallelism().map_or(1, |n| n.get());
     let rows_per_chunk = size.div_ceil(threads).max(1);

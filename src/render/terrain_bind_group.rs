@@ -4,15 +4,10 @@ use crate::{
     util::GpuBuffer,
 };
 use bevy::{
-    ecs::{
-        query::ROQueryItem,
-        system::{SystemParamItem, lifetimeless::SRes},
-    },
     math::{Affine3, Affine3Ext},
     prelude::*,
     render::{
         Extract,
-        render_phase::{PhaseItem, RenderCommand, RenderCommandResult, TrackedRenderPass},
         render_resource::{encase, *},
         renderer::{RenderDevice, RenderQueue},
         texture::FallbackImage,
@@ -22,24 +17,24 @@ use std::array;
 
 #[derive(AsBindGroup)]
 pub struct TerrainBindGroup {
-    #[storage(0, visibility(all), read_only, buffer)]
+    #[storage(0, visibility(vertex, fragment, compute), read_only, buffer)]
     terrain_data: Buffer,
-    #[sampler(1, visibility(all))]
-    #[texture(2, visibility(all), dimension = "2d_array")]
+    #[sampler(1, visibility(vertex, fragment, compute))]
+    #[texture(2, visibility(vertex, fragment, compute), dimension = "2d_array")]
     attachment0: Handle<Image>,
-    #[texture(3, visibility(all), dimension = "2d_array")]
+    #[texture(3, visibility(vertex, fragment, compute), dimension = "2d_array")]
     attachment1: Handle<Image>,
-    #[texture(4, visibility(all), dimension = "2d_array")]
+    #[texture(4, visibility(vertex, fragment, compute), dimension = "2d_array")]
     attachment2: Handle<Image>,
-    #[texture(5, visibility(all), dimension = "2d_array")]
+    #[texture(5, visibility(vertex, fragment, compute), dimension = "2d_array")]
     attachment3: Handle<Image>,
-    #[texture(6, visibility(all), dimension = "2d_array")]
+    #[texture(6, visibility(vertex, fragment, compute), dimension = "2d_array")]
     attachment4: Handle<Image>,
-    #[texture(7, visibility(all), dimension = "2d_array")]
+    #[texture(7, visibility(vertex, fragment, compute), dimension = "2d_array")]
     attachment5: Handle<Image>,
-    #[texture(8, visibility(all), dimension = "2d_array")]
+    #[texture(8, visibility(vertex, fragment, compute), dimension = "2d_array")]
     attachment6: Handle<Image>,
-    #[texture(9, visibility(all), dimension = "2d_array")]
+    #[texture(9, visibility(vertex, fragment, compute), dimension = "2d_array")]
     attachment7: Handle<Image>,
 }
 
@@ -94,7 +89,7 @@ impl AttachmentUniform {
 }
 
 #[derive(Default, ShaderType)]
-struct TerrainBindGroupStorage {
+pub(crate) struct TerrainBindGroupStorage {
     terrain: TerrainUniform,
     attachments: AttachmentUniform,
 }
@@ -144,9 +139,9 @@ pub fn extract_terrain_uniform(
 pub struct GpuTerrain {
     pub(crate) terrain_bind_group: Option<BindGroup>,
 
-    terrain_data_buffer: GpuBuffer<TerrainBindGroupStorage>,
-    atlas_sampler: Sampler,
-    attachment_textures: [TextureView; 8],
+    pub(crate) terrain_data_buffer: GpuBuffer<TerrainBindGroupStorage>,
+    pub(crate) atlas_sampler: Sampler,
+    pub(crate) attachment_textures: [TextureView; 8],
 }
 
 impl GpuTerrain {
@@ -263,32 +258,6 @@ impl GpuTerrain {
                     &gpu_terrain.attachment_textures[7],
                 )),
             ));
-        }
-    }
-}
-
-pub struct SetTerrainBindGroup<const I: usize>;
-
-impl<const I: usize, P: PhaseItem> RenderCommand<P> for SetTerrainBindGroup<I> {
-    type Param = SRes<TerrainComponents<GpuTerrain>>;
-    type ViewQuery = ();
-    type ItemQuery = ();
-
-    #[inline]
-    fn render<'w>(
-        item: &P,
-        _: ROQueryItem<'w, '_, Self::ViewQuery>,
-        _: Option<ROQueryItem<'w, '_, Self::ItemQuery>>,
-        gpu_terrains: SystemParamItem<'w, '_, Self::Param>,
-        pass: &mut TrackedRenderPass<'w>,
-    ) -> RenderCommandResult {
-        let gpu_terrain = &gpu_terrains.into_inner()[&item.main_entity()];
-
-        if let Some(bind_group) = &gpu_terrain.terrain_bind_group {
-            pass.set_bind_group(I, bind_group, &[]);
-            RenderCommandResult::Success
-        } else {
-            RenderCommandResult::Skip
         }
     }
 }

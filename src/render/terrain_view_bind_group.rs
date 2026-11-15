@@ -1,5 +1,7 @@
 use crate::{
     debug::DebugTerrain,
+    render::GpuTerrain,
+    terrain::TerrainComponents,
     math::{SurfaceApproximation, TileCoordinate, ViewCoordinate},
     render::{TerrainTilingPrepassPipelines, terrain_shadow::GpuTerrainShadow},
     terrain_data::TileTree,
@@ -74,16 +76,30 @@ pub struct TerrainViewBindGroupDebug {
     pub(crate) geometry_tiles: Buffer,
 }
 
-/// Appends the terrain shadow map bindings (texture, sampler, params) to the
-/// derived terrain view layout, so the fragment shader can sample the shadow map
-/// under the `TERRAIN_SHADOW` shader def.
-pub(crate) fn extend_terrain_view_layout(
-    mut descriptor: BindGroupLayoutDescriptor,
+/// First binding of the terrain view entries in the render bind group.
+pub(crate) const TERRAIN_VIEW_BINDING_OFFSET: u32 = 10;
+
+/// The render pipeline's terrain bind group (group 2): the terrain bindings (0..=9), the terrain
+/// view bindings from `TERRAIN_VIEW_BINDING_OFFSET` (10..=13), and the terrain shadow map
+/// (texture, sampler, params: 14..=16) for the `TERRAIN_SHADOW` shader def.
+///
+/// One group instead of two keeps the draw within WebGPU's four bind groups: view (0), view
+/// binding arrays (1), terrain (2), material (3).
+pub(crate) fn render_terrain_layout(
+    terrain: &BindGroupLayoutDescriptor,
+    view: BindGroupLayoutDescriptor,
 ) -> BindGroupLayoutDescriptor {
+    let mut descriptor = terrain.clone();
+    descriptor.label = "terrain_render_layout".into();
+    descriptor.entries.extend(view.entries.into_iter().map(|mut entry| {
+        entry.binding += TERRAIN_VIEW_BINDING_OFFSET;
+        entry
+    }));
+    let o = TERRAIN_VIEW_BINDING_OFFSET;
     descriptor.entries.extend([
-        texture_2d(TextureSampleType::Float { filterable: true }).build(4, ShaderStages::FRAGMENT),
-        sampler(SamplerBindingType::Filtering).build(5, ShaderStages::FRAGMENT),
-        uniform_buffer::<TerrainShadowUniform>(false).build(6, ShaderStages::FRAGMENT),
+        texture_2d(TextureSampleType::Float { filterable: true }).build(o + 4, ShaderStages::FRAGMENT),
+        sampler(SamplerBindingType::Filtering).build(o + 5, ShaderStages::FRAGMENT),
+        uniform_buffer::<TerrainShadowUniform>(false).build(o + 6, ShaderStages::FRAGMENT),
     ]);
     descriptor
 }
@@ -303,6 +319,7 @@ impl GpuTerrainView {
         atmosphere_cameras: Query<Has<ExtractedAtmosphere>, With<Camera3d>>,
         buffers: Res<RenderAssets<GpuShaderBuffer>>,
         gpu_terrain_shadows: Res<TerrainViewComponents<GpuTerrainShadow>>,
+        gpu_terrains: Res<TerrainComponents<GpuTerrain>>,
         mut gpu_terrain_views: ResMut<TerrainViewComponents<GpuTerrainView>>,
     ) {
         let show_tile_tree = debug.is_some_and(|debug| debug.show_tile_tree);
@@ -317,11 +334,13 @@ impl GpuTerrainView {
                 Some(approximate_height_buffer),
                 Some(tile_tree_buffer),
                 Some(gpu_terrain_shadow),
+                Some(gpu_terrain),
             ) = (
                 buffers.get(&terrain_view.terrain_view),
                 buffers.get(&terrain_view.approximate_height),
                 buffers.get(&terrain_view.tile_tree),
                 gpu_terrain_shadows.get(&(terrain, view)),
+                gpu_terrains.get(&terrain),
             )
             else {
                 gpu_terrain_view.terrain_view_bind_group = None;
@@ -345,6 +364,16 @@ impl GpuTerrainView {
                 "terrain_view_bind_group",
                 &pipeline_cache.get_bind_group_layout(layout),
                 &BindGroupEntries::sequential((
+                    gpu_terrain.terrain_data_buffer.as_entire_binding(),
+                    &gpu_terrain.atlas_sampler,
+                    &gpu_terrain.attachment_textures[0],
+                    &gpu_terrain.attachment_textures[1],
+                    &gpu_terrain.attachment_textures[2],
+                    &gpu_terrain.attachment_textures[3],
+                    &gpu_terrain.attachment_textures[4],
+                    &gpu_terrain.attachment_textures[5],
+                    &gpu_terrain.attachment_textures[6],
+                    &gpu_terrain.attachment_textures[7],
                     terrain_view_buffer.buffer.as_entire_binding(),
                     approximate_height_buffer.buffer.as_entire_binding(),
                     tile_tree_buffer.buffer.as_entire_binding(),

@@ -1,7 +1,7 @@
 use crate::{
     debug::DebugTerrain,
     render::{
-        DrawTerrainCommand, GpuTerrainView, SetTerrainBindGroup, SetTerrainViewBindGroup,
+        DrawTerrainCommand, GpuTerrainView, SetTerrainViewBindGroup,
         TERRAIN_DEPTH_FORMAT, TerrainItem, TerrainTilingPrepassPipelines, deferred_gbuffer_targets,
     },
     shaders::{DEFAULT_FRAGMENT_SHADER, DEFAULT_VERTEX_SHADER},
@@ -39,7 +39,7 @@ use bevy::{
 use std::{hash::Hash, marker::PhantomData};
 
 /// Bevy's mesh view binding-array layout occupies bind group 1 (environment maps, etc.).
-pub(crate) const TERRAIN_MATERIAL_BIND_GROUP_INDEX: usize = 4;
+pub(crate) const TERRAIN_MATERIAL_BIND_GROUP_INDEX: usize = 3;
 
 #[derive(PartialEq, Eq, Clone, Hash)]
 pub struct TerrainPipelineKey {
@@ -291,7 +291,6 @@ fn extract_terrain_materials<M: Material>(
 pub struct TerrainRenderPipeline<M: Material> {
     mesh_view_layouts: MeshPipelineViewLayouts,
     binding_arrays_are_usable: bool,
-    terrain_layout: BindGroupLayoutDescriptor,
     terrain_view_layout: BindGroupLayoutDescriptor,
     terrain_view_layout_debug: BindGroupLayoutDescriptor,
     material_layout: BindGroupLayoutDescriptor,
@@ -321,7 +320,6 @@ impl<M: Material> FromWorld for TerrainRenderPipeline<M> {
         Self {
             mesh_view_layouts: mesh_pipeline.view_layouts.clone(),
             binding_arrays_are_usable: mesh_pipeline.binding_arrays_are_usable,
-            terrain_layout: prepass_pipelines.terrain_layout.clone(),
             terrain_view_layout: prepass_pipelines.terrain_view_layout.clone(),
             terrain_view_layout_debug: prepass_pipelines.terrain_view_layout_debug.clone(),
             material_layout: M::bind_group_layout_descriptor(device),
@@ -353,7 +351,6 @@ impl<M: Material> SpecializedRenderPipeline for TerrainRenderPipeline<M> {
         let mut bind_group_layouts = vec![
             view_layout.main_layout.clone(),
             view_layout.binding_array_layout.clone(),
-            self.terrain_layout.clone(),
         ];
         bind_group_layouts.push(
             if key.flags.contains(TerrainPipelineFlags::SHOW_TILE_TREE)
@@ -450,8 +447,7 @@ pub(crate) type DrawTerrain = (
     SetItemPipeline,
     SetMeshViewBindGroup<0>,
     SetMeshViewBindingArrayBindGroup<1>,
-    SetTerrainBindGroup<2>,
-    SetTerrainViewBindGroup<3>,
+    SetTerrainViewBindGroup<2>,
     SetMaterialBindGroup<TERRAIN_MATERIAL_BIND_GROUP_INDEX>,
     DrawTerrainCommand,
 );
@@ -579,7 +575,7 @@ pub(crate) fn queue_terrain<M: Material>(
 ///
 /// Add one plugin per material type. Replace the fragment shader; keep
 /// [`DEFAULT_VERTEX_SHADER`](crate::shaders::DEFAULT_VERTEX_SHADER) unless the tile vertex
-/// layout changes. Material bindings belong in bind group 4. See the [crate docs](crate)
+/// layout changes. Material bindings belong in bind group 3. See the [crate docs](crate)
 /// for the shader imports.
 pub struct TerrainMaterialPlugin<M: Material>(PhantomData<M>);
 

@@ -10,7 +10,7 @@ struct CaliforniaMaterialSettings {
     show_albedo: u32,
 }
 
-@group(4) @binding(0)
+@group(3) @binding(0)
 var<uniform> material_settings: CaliforniaMaterialSettings;
 
 fn sample_landcover(tile: AtlasTile) -> vec4<f32> {

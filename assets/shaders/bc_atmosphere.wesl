@@ -10,7 +10,7 @@ struct BcMaterialSettings {
     show_normal: u32,
 }
 
-@group(4) @binding(0)
+@group(3) @binding(0)
 var<uniform> material_settings: BcMaterialSettings;
 
 fn sample_albedo(tile: AtlasTile) -> vec4<f32> {

@@ -66,7 +66,7 @@
 //! # Shading
 //!
 //! A terrain material is a Bevy [`Material`](bevy::prelude::Material). Keep
-//! [`DEFAULT_VERTEX_SHADER`](shaders::DEFAULT_VERTEX_SHADER) and replace the fragment shader. Material bindings go in bind group 4.
+//! [`DEFAULT_VERTEX_SHADER`](shaders::DEFAULT_VERTEX_SHADER) and replace the fragment shader. Material bindings go in bind group 3.
 //!
 //! The fragment entry point takes `FragmentInput` and returns `FragmentOutput`, both imported
 //! from `bevy_terrain::shaders::render::fragment`. Call `fragment_info`, then `lookup_tile`, then
