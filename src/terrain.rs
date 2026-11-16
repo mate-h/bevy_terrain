@@ -79,6 +79,12 @@ impl TerrainConfig {
         Ok(ron::from_str(&encoded)?)
     }
 
+    /// The tiles of an in-memory pyramid ([`TerrainConfig::from_heightfield`]): coordinate and the height
+    /// attachment's texels (`texture_size`², masked texels with the low mantissa bit clear), or nothing.
+    pub fn memory_tiles(&self) -> impl Iterator<Item = (&TileCoordinate, &Vec<f32>)> {
+        self.memory_tiles.iter().flat_map(|m| m.0.iter())
+    }
+
     /// Write an in-memory pyramid ([`TerrainConfig::from_heightfield`]) in the streaming layout:
     /// `dir/height/<lod>/<block>/<tile>.tif` (R32F, deflate) and `dir/config.tc.ron`, whose `path`
     /// becomes `asset_path` (the folder as the asset server sees it). The written config streams its

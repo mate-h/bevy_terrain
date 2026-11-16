@@ -141,8 +141,8 @@ pub mod prelude {
         spawn::SpawnTerrainCommandsExt,
         terrain::TerrainConfig,
         terrain_data::{
-            AttachmentConfig, AttachmentFormat, AttachmentLabel, GpuTileAtlas, TerrainTileDropped,
-            TerrainTileReady, TileAtlas, TileTree,
+            AttachmentConfig, AttachmentData, AttachmentFormat, AttachmentLabel, AttachmentTile,
+            ExternalTiles, GpuTileAtlas, TerrainTileDropped, TerrainTileReady, TileAtlas, TileTree,
         },
         terrain_shadow::TerrainShadowSettings,
         terrain_view::{TerrainViewComponents, TerrainViewConfig},

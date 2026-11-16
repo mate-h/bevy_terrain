@@ -230,6 +230,17 @@ pub struct AttachmentTile {
     pub(crate) generation: u32,
 }
 
+impl AttachmentTile {
+    /// The tile this request is for.
+    pub fn coordinate(&self) -> TileCoordinate {
+        self.coordinate
+    }
+    /// Which attachment of the tile is requested.
+    pub fn label(&self) -> &AttachmentLabel {
+        &self.label
+    }
+}
+
 #[derive(Clone)]
 pub(crate) struct AttachmentTileWithData {
     pub(crate) atlas_index: u32,

@@ -13,7 +13,8 @@ mod tile_loader;
 mod tile_tree;
 
 pub use self::{
-    attachment::{AttachmentConfig, AttachmentFormat, AttachmentLabel},
+    attachment::{AttachmentConfig, AttachmentData, AttachmentFormat, AttachmentLabel, AttachmentTile},
+    tile_loader::ExternalTiles,
     events::{TerrainTileDropped, TerrainTileReady},
     gpu_tile_atlas::GpuTileAtlas,
     tile_atlas::TileAtlas,

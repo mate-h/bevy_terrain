@@ -157,6 +157,18 @@ impl TileAtlas {
         }
     }
 
+    /// Take the attachment tiles waiting to load, for a terrain whose app loads its own tiles
+    /// ([`ExternalTiles`](super::ExternalTiles) on the terrain entity). Hand each back with [`Self::deliver`].
+    pub fn take_requests(&mut self) -> Vec<AttachmentTile> {
+        std::mem::take(&mut self.to_load)
+    }
+
+    /// Hand in a requested attachment tile's data (see [`Self::take_requests`]). A request whose tile was evicted
+    /// meanwhile is dropped.
+    pub fn deliver(&mut self, tile: AttachmentTile, data: AttachmentData) {
+        self.tile_loaded(tile, data);
+    }
+
     pub(crate) fn tile_loaded(&mut self, tile: AttachmentTile, data: AttachmentData) {
         // A load that outlived its tile state — the slot was evicted, and
         // possibly re-requested under a newer generation — must not enter the

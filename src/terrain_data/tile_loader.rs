@@ -83,8 +83,13 @@ impl DefaultLoader {
     }
 }
 
+/// On a terrain entity: the app loads its tiles itself ([`TileAtlas::take_requests`] / [`TileAtlas::deliver`]),
+/// e.g. a browser decoding compressed images with its own decoder; the default loader leaves it alone.
+#[derive(Component, Default, Clone, Copy)]
+pub struct ExternalTiles;
+
 pub fn finish_loading(
-    mut terrains: Query<(&mut TileAtlas, &mut DefaultLoader)>,
+    mut terrains: Query<(&mut TileAtlas, &mut DefaultLoader), Without<ExternalTiles>>,
     mut asset_server: ResMut<AssetServer>,
     mut images: ResMut<Assets<Image>>,
 ) {
@@ -94,7 +99,7 @@ pub fn finish_loading(
 }
 
 pub fn start_loading(
-    mut terrains: Query<(&mut TileAtlas, &mut DefaultLoader)>,
+    mut terrains: Query<(&mut TileAtlas, &mut DefaultLoader), Without<ExternalTiles>>,
     mut asset_server: ResMut<AssetServer>,
 ) {
     for (mut tile_atlas, mut loader) in &mut terrains {
